@@ -1,0 +1,82 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hello World</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#060611;color:white;font:16px Arial,sans-serif;--a:#b69aff;--b:#ff82c1}
+canvas,main{position:fixed;inset:0;width:100%;height:100%}
+main{display:grid;place-content:center;text-align:center;padding-bottom:9vh}
+header,footer{position:fixed;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}
+header{top:5%;font-size:21px;font-weight:bold;letter-spacing:-1px}
+svg{vertical-align:middle;color:var(--a);margin-right:9px}
+footer{bottom:5%;font:13px monospace;color:#ddd8fc}
+h1{font-size:clamp(40px,12vw,210px);letter-spacing:-.078em;margin:0 0 .29em;line-height:1.1}
+span{color:var(--a);background:linear-gradient(110deg,var(--a),var(--b));background-clip:text;-webkit-text-fill-color:transparent}
+button{cursor:pointer;color:white;background:#141328bb;border:1px solid #ffffff40;border-radius:40px;font:inherit;transition:.2s}
+button:hover{transform:scale(1.06);border-color:white}
+#pause{width:46px;height:46px;font: bold 17px Arial}
+#change{justify-self:center;padding:15px 26px;font-weight:bold;color:#100c20;background:linear-gradient(110deg,var(--a),var(--b));box-shadow:0 0 36px #ac82ff33}
+#change svg{color:inherit}
+@media(max-width:650px){h1{font-size:24vw;margin-bottom:36px}span{display:block}footer{font-size:12px}}
+</style>
+<canvas id="sky"></canvas>
+<main><h1>Hello <span>World.</span></h1>
+<button id="change"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M8 2Q9 9 16 10Q9 11 8 19Q7 11 0 10Q7 9 8 2M16 0L17 3L20 4L17 5L16 8L15 5L12 4L15 3Z"/></svg>Change vibe</button></main>
+<header><div><svg width="34" height="34" viewBox="-17 -17 34 34" stroke="currentColor" fill="none" stroke-width="1.6"><g transform="rotate(-25)"><circle r="15"/><ellipse rx="7" ry="15"/><path d="M-15 0H15M-13 -8H13M-13 8H13"/></g></svg>Orbit</div><button id="pause"></button></header>
+<footer><div id="theme" aria-live="polite"></div><time id="clock"></time></footer>
+<script>
+const c=sky.getContext('2d'), palettes=[['Violet dusk','#b69aff','#ff82c1'],['Polar lights','#65ffcc','#66baff'],['Solar flare','#ffce72','#ff647e']]
+let i=0,t=0,playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,x=0,target=0,w,h
+const stars=Array.from({length:310},()=>[Math.random(),Math.random(),Math.random()])
+function resize(){
+ w=innerWidth;h=innerHeight
+ const d=Math.min(devicePixelRatio,2)
+ sky.width=w*d;sky.height=h*d;c.scale(d,d);draw()
+}
+function draw(){
+ const [,a,b]=palettes[i]
+ c.fillStyle='#060611';c.fillRect(0,0,w,h)
+ for(const [p,color] of [[.24,a],[.8,b]]){
+ let g=c.createRadialGradient(w*p,h*.84,0,w*p,h*.84,h*.72)
+ g.addColorStop(0,color+'4a');g.addColorStop(1,color+'00')
+ c.fillStyle=g;c.fillRect(0,0,w,h)
+ }
+ for(const [u,v,r] of stars){
+ c.globalAlpha=.52+.39*Math.sin(t*1.6+u*90)
+ c.fillStyle=r>.85?'white':a
+ c.beginPath();c.arc(u*w+x*r*20,v*h,r*1.45,0,7);c.fill()
+ }
+ c.globalAlpha=1
+ const g=c.createLinearGradient(0,0,w,0);g.addColorStop(0,a);g.addColorStop(.6,b);g.addColorStop(1,a)
+ c.strokeStyle=g;c.lineWidth=.85
+ for(let k=0;k<69;k++){
+ c.beginPath()
+ for(let j=0;j<=260;j++){
+ let u=j/260,z=k/68,f=u*8+z*4+t*.45+x
+ let y=.805+z*.32+(.065*Math.sin(f)+.035*Math.sin(f*2.1+z*3)+.026*Math.cos(u*19-t*.3+z*6))*(.55+Math.abs(u-.5))-.115*Math.cos(u*6.28)*Math.cos(z*3)
+ c.lineTo(u*w,h*y)
+ }
+ c.globalAlpha=.72*(1-k/69)**1.6;c.stroke()
+ }
+ c.globalAlpha=1
+}
+function vibe(){
+ const [name,a,b]=palettes[i]
+ document.body.style.setProperty('--a',a);document.body.style.setProperty('--b',b)
+ theme.textContent='✦  '+name;draw()
+}
+change.onclick=()=>{i=(i+1)%3;vibe()}
+function state(){pause.textContent=playing?'Ⅱ':'▶';pause.ariaLabel=playing?'Pause animation':'Play animation'}
+pause.onclick=()=>{playing=!playing;state()}
+onpointermove=e=>target=e.clientX/w-.5
+let last=0
+function frame(now){
+ if(playing){t+=Math.min(now-last,50)/1000;x+=(target-x)*.06;draw()}
+ last=now;requestAnimationFrame(frame)
+}
+function tick(){clock.textContent=new Date().toISOString().slice(11,19)+' UTC'}
+onresize=resize;resize();vibe();state();tick();setInterval(tick,1000);requestAnimationFrame(frame)
+</script>
+</html>
